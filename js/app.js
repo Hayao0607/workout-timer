@@ -30,18 +30,19 @@ function listEl(tag, items) {
   return ul;
 }
 const FOCUS_MARKS = ["①", "②", "③"];
-/** 意識ポイント1つ分（「意識すること」と、その下に小さく「感覚・コツ」）。mark があれば先頭につける */
-function focusItemEl(f, mark) {
-  const item = el("div", null, "focus-item");
-  item.appendChild(el("div", (mark ? mark + " " : "") + f.aim, "focus-aim"));
-  item.appendChild(el("div", f.feel, "focus-feel"));
-  return item;
-}
 /** 意識ポイント3つを①②③の順に並べる */
 function focusListEl(focus) {
   const box = el("div", null, "focus-list");
-  focus.forEach((f, i) => box.appendChild(focusItemEl(f, FOCUS_MARKS[i])));
+  focus.forEach((f, i) => box.appendChild(el("div", FOCUS_MARKS[i] + " " + f, "focus-item")));
   return box;
+}
+/** 1行に収まらないときだけ、収まるまで文字を小さくする（表示中の要素に使う） */
+function fitOneLine(e) {
+  let size = parseFloat(getComputedStyle(e).fontSize);
+  while (e.scrollWidth > e.clientWidth && size > 10) {
+    size -= 1;
+    e.style.fontSize = size + "px";
+  }
 }
 /** 部位ごとにまとめる（配列に現れた順） */
 function groupByPart() {
@@ -375,7 +376,11 @@ function renderPhase(phase) {
   next.innerHTML = "";
   if (phase.type === "work") {
     $("t-label").textContent = phase.ex;
-    if (phase.focus) next.appendChild(focusItemEl(phase.focus));
+    if (phase.focus) {
+      const line = el("div", phase.focus, "focus-now");
+      next.appendChild(line);
+      fitOneLine(line);
+    }
   } else {
     $("t-label").textContent = "休憩";
     if (phase.next) {
