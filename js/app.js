@@ -29,6 +29,20 @@ function listEl(tag, items) {
   items.forEach((t) => ul.appendChild(el("li", t)));
   return ul;
 }
+const FOCUS_MARKS = ["①", "②", "③"];
+/** 意識ポイント1つ分（「意識すること」と、その下に小さく「感覚・コツ」）。mark があれば先頭につける */
+function focusItemEl(f, mark) {
+  const item = el("div", null, "focus-item");
+  item.appendChild(el("div", (mark ? mark + " " : "") + f.aim, "focus-aim"));
+  item.appendChild(el("div", f.feel, "focus-feel"));
+  return item;
+}
+/** 意識ポイント3つを①②③の順に並べる */
+function focusListEl(focus) {
+  const box = el("div", null, "focus-list");
+  focus.forEach((f, i) => box.appendChild(focusItemEl(f, FOCUS_MARKS[i])));
+  return box;
+}
 /** 部位ごとにまとめる（配列に現れた順） */
 function groupByPart() {
   const groups = new Map();
@@ -215,22 +229,44 @@ const timer = {
   startAt: 0,         // 開始時刻（ms）
   pausedTotal: 0,     // 一時停止していた合計時間（ms）
   pausedAt: 0,        // 一時停止した時刻（ms）
-  phases: [],         // { type: "work"|"rest", ex, next, round, start, end }（秒）
+  phases: [],         // { type: "work"|"rest", ex, focus, next, round, start, end }（秒）
   total: 0,           // 全体の長さ（秒）
   events: [],         // { t: 秒, kind: "pip"|"switch"|"end" }
   eventIndex: 0,
   intervalId: null
 };
 
+/**
+ * 運動中に出す意識ポイントを1つ選ぶ。
+ * 同じトレーニングの中では、同じ種目に同じ意識ポイントを出さない。
+ * その種目の3つを使い切ったら、再び3つから選ぶ。
+ * used: 種目名 → 出した番号の Set（1回のトレーニングごとに新しく作る）
+ */
+function pickFocus(name, used) {
+  const ex = findExercise(name);
+  if (!ex || !ex.focus || ex.focus.length === 0) return null;
+  let shown = used.get(name);
+  if (!shown || shown.size >= ex.focus.length) {
+    shown = new Set();
+    used.set(name, shown);
+  }
+  const candidates = ex.focus.map((_, k) => k).filter((k) => !shown.has(k));
+  const k = candidates[Math.floor(Math.random() * candidates.length)];
+  shown.add(k);
+  return ex.focus[k];
+}
+
 function buildPlan(stage) {
   const phases = [];
+  const usedFocus = new Map();
   let t = 0;
   for (let r = 0; r < ROUNDS; r++) {
     for (let i = 0; i < SLOT_COUNT; i++) {
       const ex = currentSlots[i];
       const isLast = r === ROUNDS - 1 && i === SLOT_COUNT - 1;
       const next = isLast ? null : currentSlots[(i + 1) % SLOT_COUNT];
-      phases.push({ type: "work", ex, next: null, round: r + 1, start: t, end: t + stage.work });
+      const focus = pickFocus(ex, usedFocus);
+      phases.push({ type: "work", ex, focus, next: null, round: r + 1, start: t, end: t + stage.work });
       t += stage.work;
       phases.push({ type: "rest", ex, next, round: r + 1, start: t, end: t + stage.rest });
       t += stage.rest;
@@ -334,16 +370,18 @@ function renderPhase(phase) {
   screen.classList.toggle("rest", phase.type === "rest");
   $("t-round").textContent = phase.round + "/" + ROUNDS + " 周目";
 
+  // 運動中は今の種目の意識ポイント1つ、休憩中は次の種目と意識ポイント3つを、残り秒数の下に出す
   const next = $("t-next");
   next.innerHTML = "";
   if (phase.type === "work") {
     $("t-label").textContent = phase.ex;
+    if (phase.focus) next.appendChild(focusItemEl(phase.focus));
   } else {
     $("t-label").textContent = "休憩";
     if (phase.next) {
       next.appendChild(el("div", "次：" + phase.next, "next-name"));
       const ex = findExercise(phase.next);
-      if (ex) next.appendChild(listEl("ul", ex.points));
+      if (ex && ex.focus) next.appendChild(focusListEl(ex.focus));
     } else {
       next.appendChild(el("div", "次：終了", "next-name"));
     }
@@ -414,6 +452,10 @@ function openDetail(ex) {
   body.appendChild(listEl("ul", ex.points));
   body.appendChild(el("h2", "よくある間違い"));
   body.appendChild(listEl("ul", ex.mistakes));
+  if (ex.focus) {
+    body.appendChild(el("h2", "意識ポイント"));
+    body.appendChild(focusListEl(ex.focus));
+  }
   show("screen-detail");
 }
 
