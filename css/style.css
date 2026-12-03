@@ -1,0 +1,176 @@
+:root {
+  --bg-base: #22272e;
+  --bg-panel: #2d333b;
+  --bg-work: #7a3b2e;   /* 運動中：落ち着いたレンガ色 */
+  --bg-rest: #2f5d50;   /* 休憩中：落ち着いた深緑 */
+  --text: #f5f3ee;
+  --text-sub: #d6d2c8;
+  --line: #444c56;
+  --accent: #e0b25a;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg-base);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+body { touch-action: manipulation; }
+button, select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  border: none;
+  border-radius: 12px;
+  padding: 14px 18px;
+  background: var(--bg-panel);
+  color: var(--text);
+  font-weight: 600;
+}
+button.primary {
+  background: var(--accent);
+  color: #1f1f1f;
+}
+.screen {
+  display: none;
+  min-height: 100%;
+  padding: calc(env(safe-area-inset-top) + 16px) calc(env(safe-area-inset-right) + 16px)
+           calc(env(safe-area-inset-bottom) + 16px) calc(env(safe-area-inset-left) + 16px);
+}
+.screen.active { display: block; }
+h1 { font-size: 1.5rem; margin: 8px 0 16px; }
+h2 { font-size: 1.1rem; margin: 24px 0 10px; color: var(--text-sub); }
+
+/* ---------- 開始画面 ---------- */
+.stages { display: grid; gap: 8px; }
+.stage {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--bg-panel);
+  border: 2px solid transparent;
+  border-radius: 12px;
+}
+.stage:has(input:checked) { border-color: var(--accent); }
+.stage input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
+.stage .s-title { font-weight: 700; }
+.stage .s-detail { color: var(--text-sub); font-size: 0.9rem; }
+.slots { display: grid; gap: 8px; }
+.slot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.slot .num {
+  flex: 0 0 2.2em;
+  text-align: center;
+  font-weight: 700;
+  color: var(--text-sub);
+}
+.slot select {
+  flex: 1;
+  min-width: 0;
+  padding: 12px;
+  font-size: 1rem;
+  background: var(--bg-panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.row { display: flex; gap: 8px; margin-top: 10px; }
+.start-actions { display: grid; gap: 10px; margin-top: 28px; }
+.start-actions .primary { font-size: 1.3rem; padding: 18px; }
+
+/* ---------- トレーニング画面 ---------- */
+#screen-train {
+  transition: background-color 0.8s ease;
+  flex-direction: column;
+  height: 100%;
+}
+#screen-train.active { display: flex; }
+#screen-train.work { background: var(--bg-work); }
+#screen-train.rest { background: var(--bg-rest); }
+.t-label {
+  text-align: center;
+  font-size: min(11vw, 7vh);
+  font-weight: 700;
+  line-height: 1.2;
+  margin-top: 2vh;
+}
+.t-seconds {
+  text-align: center;
+  font-size: min(52vw, 36vh);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  margin: 1vh 0;
+}
+.t-next {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  font-size: min(5vw, 3vh);
+  line-height: 1.45;
+}
+.t-next .next-name { font-size: min(7vw, 4.2vh); font-weight: 700; margin-bottom: 0.3em; }
+.t-next ul { margin: 0; padding-left: 1.2em; }
+.t-progress { margin-top: 1vh; }
+.t-round {
+  font-size: min(5.5vw, 3.2vh);
+  font-weight: 600;
+  margin-bottom: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.bar {
+  height: 10px;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.bar > div {
+  height: 100%;
+  width: 0;
+  background: var(--text);
+  opacity: 0.85;
+}
+.t-buttons {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 10px;
+  margin-top: 2vh;
+}
+.t-buttons button {
+  background: rgba(0, 0, 0, 0.28);
+  font-size: 1.1rem;
+  padding: 16px;
+}
+/* 「やめる」を1回押した状態：文言が長いのでボタンを広げる */
+.t-buttons.quit-armed { grid-template-columns: 1fr 2fr; }
+.t-buttons.quit-armed #btn-quit {
+  font-size: 1rem;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+/* ---------- 終了画面 ---------- */
+#screen-done { text-align: center; }
+#screen-done h1 { margin-top: 30vh; font-size: 2rem; }
+#screen-done p { color: var(--text-sub); }
+#screen-done button { margin-top: 32px; }
+
+/* ---------- 辞書 ---------- */
+.dict-list { display: grid; gap: 8px; }
+.dict-list button {
+  text-align: left;
+  font-weight: 500;
+}
+.back { margin-bottom: 8px; }
+.detail-part { color: var(--text-sub); margin: -8px 0 8px; }
+.detail h2 { color: var(--accent); }
+.detail p, .detail li { line-height: 1.6; }
+.detail ul, .detail ol { padding-left: 1.4em; margin: 0; }
